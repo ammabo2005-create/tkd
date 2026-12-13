@@ -33,7 +33,7 @@ form{margin:auto}input,select{font-size:16px;min-height:46px}form button{min-hei
 @media print{:root{padding:0}header{position:static}body::before,nav,#v{display:none}#pr{display:block}body{background:#fff;font-size:11px}main{max-width:none;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #pr section+section{break-before:page}#pr select{display:none}#pr .scroll{overflow:visible}#pr .tree{min-width:0;gap:8px}#pr .col{width:auto;flex:1}#pr .f{font-size:10px;padding:4px}tr,.m{break-inside:avoid}}
 </style></head><body>
-<header><h1 id="t">Tournoi Taekwondo</h1><div id="s"></div></header>
+<header><h1 id="t">Tournoi Taekwondo</h1><div id="s" style="overflow-wrap:anywhere"></div></header>
 <main><nav id="n"></nav><div id="v">Chargement…</div><div id="pr"></div></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -44,7 +44,8 @@ const fs=getFirestore(app),auth=getAuth(app);
 /* données partagées : chaque coach écrit son propre document, l’organisateur lit tout */
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 let cfg={name:"Tournoi Taekwondo",date:"",place:"",mats:2,open:false},P={cats:[]},L=[],admin=false,tab="reg",cur=0,unsub=null;
-const msg=t=>{$("s").textContent=t};
+let note="";
+const msg=t=>{note=t;$("s").textContent=t};
 
 const queue=f=>{const r=chain.then(f);chain=r.catch(()=>{});return r};
 /* [âge max, catégorie, poids H, poids F] : cadets, juniors, seniors = World Taekwondo ; enfants = à adapter */
@@ -67,7 +68,7 @@ const nm=x=>x?esc(x.n)+" <small>"+esc(x.c)+"</small>":x===null?"Exempt":"À veni
 const inp=(id,ph,type="text",extra="")=>`<input id="${id}" type="${type}" placeholder="${ph}" required ${extra}>`;
 const save=()=>setDoc(doc(fs,"tournoi_public","programme"),{json:JSON.stringify(P)}).catch(e=>msg("وقع خطأ : "+e.code));
 function render(){
- $("t").textContent=cfg.name;$("s").textContent=[cfg.date,cfg.place].filter(Boolean).join(" | ");
+ $("t").textContent=cfg.name;$("s").textContent=note||[cfg.date,cfg.place].filter(Boolean).join(" | ");
  const T=[["reg","التسجيل"],["tree","القرعة"],["prog","البرنامج"],["med","الميداليات"],["adm","المنظم"]];
  $("n").innerHTML=T.map(t=>`<button data-t="${t[0]}" class="${tab==t[0]?"on":""}">${t[1]}</button>`).join("");
  $("v").innerHTML=body(tab,cur);
@@ -98,7 +99,7 @@ document.onchange=e=>{if(e.target.id=="cat"){cur=+e.target.value;render()}};
 /* les boutons des formulaires ne soumettent pas la page */
 document.addEventListener("click",e=>{const b=e.target.closest("form button");if(!b)return;e.preventDefault();if(b.form.reportValidity())submit(b.form)});
 document.addEventListener("submit",e=>e.preventDefault());
-async function submit(form){const f=form.id,v=i=>$(i).value.trim();
+async function submit(form){const f=form.id,v=i=>$(i).value.trim();note="";
  try{if(f=="reg"){const btn=form.querySelector("button");btn.disabled=true;
    try{await addDoc(collection(fs,"tournoi_inscrits"),{name:v("name"),club:v("club"),phone:v("phone"),sex:v("sex"),year:+v("year"),weight:+v("weight"),at:serverTimestamp()});form.reset();$("ok").textContent="تم التسجيل ✓"}finally{btn.disabled=false}}
   if(f=="log")await signInWithEmailAndPassword(auth,v("em"),$("pw").value);
@@ -113,6 +114,6 @@ onSnapshot(doc(fs,"tournoi_public","programme"),s=>{P=s.exists()?JSON.parse(s.da
 onAuthStateChanged(auth,async u=>{unsub?.();unsub=null;L=[];admin=false;
  try{if(u){const s=await getDoc(doc(fs,"users",u.uid));admin=s.data()?.role==="admin";
   if(admin)unsub=onSnapshot(collection(fs,"tournoi_inscrits"),q=>{L=q.docs.map(d=>({...d.data(),id:d.id}));redraw()},fail);
-  else{msg("هاد الحساب ماشي ديال المنظم.");await signOut(auth)}}}catch(x){fail(x)}
+  else{msg("V2: ماشي منظم. role="+JSON.stringify(s.data()?.role??null)+" UID="+u.uid);await signOut(auth)}}}catch(x){msg("V2: خطأ فالتحقق : "+(x.code||x.message)+" UID="+u?.uid)}
  document.activeElement?.blur();render()});
 </script></body></html>
