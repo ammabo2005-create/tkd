@@ -37,7 +37,7 @@ form{margin:auto}input,select{font-size:16px;min-height:46px}form button{min-hei
 <main><nav id="n"></nav><div id="v">Chargement…</div><div id="pr"></div></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const app=initializeApp({apiKey:"AIzaSyDUao_NubhNDLI7ekxuX0g4NSkBwiqq_vw",authDomain:"aad-tournoi-tkd.firebaseapp.com",projectId:"aad-tournoi-tkd",storageBucket:"aad-tournoi-tkd.firebasestorage.app",messagingSenderId:"146252351490",appId:"1:146252351490:web:664374c2bed635c374bf1b"});
 const fs=getFirestore(app),auth=getAuth(app);
@@ -112,8 +112,8 @@ render();
 onSnapshot(doc(fs,"tournoi_public","config"),s=>{if(s.exists())cfg=s.data();redraw()},fail);
 onSnapshot(doc(fs,"tournoi_public","programme"),s=>{P=s.exists()?JSON.parse(s.data().json):{cats:[]};redraw()},fail);
 onAuthStateChanged(auth,async u=>{unsub?.();unsub=null;L=[];admin=false;
- try{if(u){const s=await getDoc(doc(fs,"users",u.uid));admin=s.data()?.role==="admin";
-  if(admin)unsub=onSnapshot(collection(fs,"tournoi_inscrits"),q=>{L=q.docs.map(d=>({...d.data(),id:d.id}));redraw()},fail);
-  else{msg("V2: ماشي منظم. role="+JSON.stringify(s.data()?.role??null)+" UID="+u.uid);await signOut(auth)}}}catch(x){msg("V2: خطأ فالتحقق : "+(x.code||x.message)+" UID="+u?.uid)}
+ if(u){try{await getDocs(collection(fs,"tournoi_inscrits"));admin=true;note="";
+   unsub=onSnapshot(collection(fs,"tournoi_inscrits"),q=>{L=q.docs.map(d=>({...d.data(),id:d.id}));redraw()},fail)}
+  catch(x){msg("V3: "+(x.code==="permission-denied"?"هاد الحساب ماشي ديال المنظم، ولا القواعد الجديدة مازال ما تنشراتش.":"خطأ: "+(x.code||x.message)));await signOut(auth)}}
  document.activeElement?.blur();render()});
 </script></body></html>
